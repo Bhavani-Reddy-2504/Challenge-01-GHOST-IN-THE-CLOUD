@@ -1,0 +1,60 @@
+# Stage 1: Build React + TypeScript frontend without source maps
+FROM node:20-alpine AS frontend-builder
+
+WORKDIR /build
+
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+
+COPY frontend/tsconfig.json frontend/vite.config.ts frontend/index.html ./
+COPY frontend/src ./src
+
+RUN npm run build
+
+# Stage 2: Single-container Python + Nginx runtime for Render
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    DATA_DIR=/app/data \
+    RUNTIME_DIR=/app/runtime \
+    ENVIRONMENT=production \
+    PORT=8080 \
+    HOST=127.0.0.1 \
+    BACKEND_PORT=8000
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends nginx \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --gid 10001 appgroup \
+    && useradd --uid 10001 --gid 10001 --shell /usr/sbin/nologin --create-home appuser
+
+WORKDIR /app
+
+COPY backend/requirements.txt /app/requirements.txt
+RUN pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir -r /app/requirements.txt
+
+COPY backend/app /app/app
+COPY nginx/nginx.conf /etc/nginx/nginx.conf
+COPY --from=frontend-builder /build/dist /usr/share/nginx/html
+COPY start-cloud.sh /app/start-cloud.sh
+
+RUN sed -i 's/\r$//' /app/start-cloud.sh \
+    && chmod 0755 /app/start-cloud.sh \
+    && mkdir -p /app/data /app/runtime /var/lib/nginx /var/log/nginx \
+    && python3 -m app.seed_data \
+    && chmod 0444 /app/data/evidence.db /app/data/artifacts/* \
+    && chmod 0555 /app/data /app/data/artifacts \
+    && chown -R root:appgroup /app/app /app/data /usr/share/nginx/html /etc/nginx/nginx.conf \
+    && chown -R appuser:appgroup /app/runtime /var/lib/nginx /var/log/nginx \
+    && chmod 0750 /app/runtime
+
+USER 10001:10001
+
+EXPOSE 8080
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=15s --retries=3 \
+    CMD python3 -c "import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.environ.get(\"PORT\", \"8080\")}/health', timeout=3)" || exit 1
+
+CMD ["/app/start-cloud.sh"]

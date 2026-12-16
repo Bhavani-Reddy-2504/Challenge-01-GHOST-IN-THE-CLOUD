@@ -1,0 +1,17 @@
+author-only/
+backend/tests/
+backend/.pytest_cache/
+.git/
+.venv/
+*.md
+.env
+.env.*
+*.zip
+*.tar.gz
+**/*.db
+**/*.db-*
+**/*.sqlite*
+**/__pycache__/
+**/*.py[cod]
+**/node_modules/
+frontend/dist/

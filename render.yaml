@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: challenge-01-ghost-in-the-cloud
+    runtime: docker
+    dockerfilePath: ./Dockerfile.cloud
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: FLAG_MODE
+        value: per_instance
+      - key: FLAG_PREFIX
+        value: CTF
+      - key: INSTANCE_SECRET
+        generateValue: true
+      - key: HOST
+        value: 127.0.0.1
+      - key: BACKEND_PORT
+        value: "8000"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAMESITE
+        value: lax

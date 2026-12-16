@@ -1,0 +1,30 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Databases & runtime artifacts
+*.db
+*.db-wal
+*.db-shm
+*.sqlite*
+
+# Python caches & virtualenvs
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+
+# Frontend build & dependencies
+frontend/node_modules/
+frontend/dist/
+
+# Archives & author-only materials (never commit solutions)
+author-only/
+*.zip
+*.tar.gz
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
